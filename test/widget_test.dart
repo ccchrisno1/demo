@@ -1,30 +1,62 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:demo/features/billing/domain/entities/subscription_plan.dart';
+import 'package:demo/features/ledger/presentation/pages/home_page.dart';
+import 'package:demo/features/ledger/presentation/pages/statistics_page.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:demo/main.dart';
+import 'helpers/test_harness.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('空账本展示引导文案与零余额', (WidgetTester tester) async {
+    final harness = TestHarness();
+    await harness.init();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(harness.wrap(const HomePage()));
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('还没有记录，点右下角记一笔'), findsOneWidget);
+    expect(find.text('¥ 0.00'), findsWidgets);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('记一笔支出后余额变为负数', (WidgetTester tester) async {
+    final harness = TestHarness();
+    await harness.init();
+
+    await tester.pumpWidget(harness.wrap(const HomePage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('记一笔'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '25.5');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('餐饮'), findsOneWidget);
+    expect(find.text('-¥ 25.50'), findsWidgets);
+  });
+
+  testWidgets('未订阅时统计报表被付费墙拦截', (WidgetTester tester) async {
+    final harness = TestHarness();
+    await harness.init();
+
+    await tester.pumpWidget(harness.wrap(const StatisticsPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('高级统计是会员功能'), findsOneWidget);
+    expect(find.text('查看会员方案'), findsOneWidget);
+  });
+
+  testWidgets('订阅后可进入统计报表', (WidgetTester tester) async {
+    final harness = TestHarness();
+    await harness.init();
+    await harness.billing.purchase(PlanId.yearly);
+
+    await tester.pumpWidget(harness.wrap(const StatisticsPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('高级统计是会员功能'), findsNothing);
+    expect(find.text('支出分类占比'), findsOneWidget);
+    expect(find.text('本月还没有支出记录'), findsOneWidget);
   });
 }

@@ -36,6 +36,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   intl: ^0.19.0
 
+  # Flutter 3.47 起 package:flutter/material.dart 被标记弃用，
+  # 官方迁移目标即 material_ui（当前 0.0.1 是转发 material 的过渡包）。
+  material_ui: ^0.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
